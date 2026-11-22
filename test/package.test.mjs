@@ -80,7 +80,9 @@ test("DSH peers require the verified host surface-replacement contract", () => {
   for (const name of dshPeers) {
     const range = packageJson.peerDependencies[name]
     assert.equal(satisfies("0.1.1-rc.2", range), false, `${name} must not advertise an unverified old host`)
-    assert.equal(satisfies("0.2.2-rc.1", range), true, `${name} must support the verified current desktop host`)
+    assert.equal(satisfies("0.2.2-rc.5", range), true, `${name} must support the verified current desktop host`)
+    assert.equal(satisfies("0.2.2-rc.6", range), false, `${name} must not advertise unverified future hosts`)
+    assert.equal(satisfies("0.2.2-rc.1", range), true, `${name} must support the earlier desktop host`)
     assert.equal(satisfies("0.2.2-rc.2", range), false, `${name} must not advertise unverified prereleases`)
     assert.equal(satisfies("0.2.1-rc.2", range), true, `${name} must support the verified desktop host`)
     assert.equal(satisfies("0.1.2-alpha.2", range), true, `${name} must support the locked host`)
