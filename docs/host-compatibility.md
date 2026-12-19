@@ -42,6 +42,21 @@ modify desktop conversations, call a paid model, or exercise desktop UI interact
 After rebuilding a locally linked plugin, restart the host when no task is running
 to load the new code in the desktop process.
 
+## DSH 0.3.0-rc.4 desktop (2026-12-20)
+
+Plugin `0.1.3` adds `0.3.0-rc.4` to all nine DSH peer ranges. If the desktop
+profile pins an older GitHub commit, update the plugin and restart DSH after
+active tasks finish. A linked `web` profile and the desktop installation can
+point to different versions.
+
+The standalone checks now load the host's session data provider and session
+store separately and select the native tool registry on DSH 0.3. They use
+in-memory sessions and leave the running desktop's services unchanged.
+Both message-source tests and the Chromium Agent Loop smoke passed on
+`0.3.0-rc.4`. The smoke covered 18 deterministic model requests, 15 browser
+operations, two images, exact replay, session isolation, recovery after a
+failed refresh, and v4 event encoding.
+
 ## DSH 0.2.2-rc.5 desktop (2026-11-22)
 
 Plugin version `0.1.2` adds `0.2.2-rc.5` to every DSH peer range.

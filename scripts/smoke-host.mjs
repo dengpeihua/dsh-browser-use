@@ -4,7 +4,7 @@ import { createServer } from "node:http"
 import { Context } from "@deepseek-ai/cordis"
 import AgentRegistry from "@deepseek-ai/dsh-agent"
 import AgentLoop from "@deepseek-ai/dsh-agent-loop"
-import SessionStore, { Session, SessionId } from "@deepseek-ai/dsh-session"
+import { SessionId } from "@deepseek-ai/dsh-session"
 import SessionProjections from "@deepseek-ai/dsh-session-projection"
 import LlmRuntime, { LlmAdapter, createUserMessage } from "@deepseek-ai/dsh-llm"
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt"
@@ -12,6 +12,7 @@ import ToolRuntime from "@deepseek-ai/dsh-tools"
 import TokenMeter from "@deepseek-ai/dsh-token-meter"
 import { pathToFileURL } from "node:url"
 import { assertToolProtocol } from "./assert-tool-protocol.mjs"
+import { setupHostSessions } from "./host-sessions.mjs"
 
 const browserPlugin = await import(process.env.DSH_TEST_PLUGIN_ROOT
   ? pathToFileURL(`${process.env.DSH_TEST_PLUGIN_ROOT}/lib/index.js`).href
@@ -80,10 +81,12 @@ const adapter = new ScriptedAdapter()
 let imageCount = 0
 let disposeBrowser
 try {
-  for (const plugin of [LlmRuntime, SessionStore, SessionProjections, SystemPrompt, ToolRuntime, AgentRegistry, TokenMeter]) await ctx.plugin(plugin)
-  // DSH 0.2.2 separates executor selection from the tool registry. Older hosts
-  // execute natively without this service; never swallow a missing modern executor.
-  if (typeof ctx.tools.setExecutor === "function") {
+  const createSession = await setupHostSessions(ctx)
+  for (const plugin of [LlmRuntime, SessionProjections, SystemPrompt, ToolRuntime, AgentRegistry, TokenMeter]) await ctx.plugin(plugin)
+  // The desktop selects the native registry (0.3) or executor (0.2.2) during startup.
+  if (typeof ctx.tools.setRoot === "function") {
+    await ctx.plugin(await import("@deepseek-ai/dsh-tool-registry-native"))
+  } else if (typeof ctx.tools.setExecutor === "function") {
     await ctx.plugin(await import("@deepseek-ai/dsh-tool-executor-native"))
   }
   await ctx.plugin(AgentLoop, { agents: [] })
@@ -96,6 +99,7 @@ try {
   const browserFiber = ctx.plugin(browserPlugin, { approvalMode: "off", headless: true, maxContextDeltas: 2 })
   await browserFiber
   disposeBrowser = () => browserFiber.dispose()
+  for (const name of browserPlugin.TOOL_IDS) assert.ok(ctx.tools.get(name), `Missing browser tool: ${name}`)
   const agent = await ctx.agentLoop.create(SessionId("host-browser-smoke"), { provider: "fixture", model: "fixture" })
   agent.followup(createUserMessage({ source: { kind: "user" }, content: [{ type: "text", text: "Inspect the local fixture and preserve extracted facts." }] }))
   await agent.whenIdle()
@@ -119,7 +123,7 @@ try {
   assert.match(JSON.stringify(adapter.requests.at(-1)), /runtime is no longer live/)
   assert.equal(imageCount, 2)
   assert.ok(sessionEvents(agent.session).some(e => typeof e.surfaceOp === "object"))
-  const replay = Session.create(agent.id, JSON.parse(JSON.stringify(sessionEvents(agent.session))))
+  const replay = await createSession(agent.id, JSON.parse(JSON.stringify(sessionEvents(agent.session))))
   assert.deepEqual(replay.deriveMessages(), agent.session.deriveMessages())
   assert.ok(sessionEvents(agent.session).some(e => e.type === "compaction/prune"), "browser replacements price the old content for host token projections")
   const { logRevision: replayRevision, ...replayMeter } = ctx.tokenMeter.measure(replay)

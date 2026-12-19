@@ -65,7 +65,11 @@ test("GitHub installs ship every exported entry without a prepare hook", async (
   }
 })
 
-test("DSH peers require the verified host surface-replacement contract", () => {
+test("DSH peers support verified desktop versions and reject untested releases", async () => {
+  const lock = JSON.parse(await readFile(new URL("../package-lock.json", import.meta.url), "utf8"))
+  assert.equal(lock.version, packageJson.version)
+  assert.equal(lock.packages[""].version, packageJson.version)
+  assert.deepEqual(lock.packages[""].peerDependencies, packageJson.peerDependencies)
   const dshPeers = [
     "@deepseek-ai/dsh-attachment",
     "@deepseek-ai/dsh-session",
@@ -77,15 +81,12 @@ test("DSH peers require the verified host surface-replacement contract", () => {
     "@deepseek-ai/dsh-compaction",
     "@deepseek-ai/dsh-token-meter",
   ]
+  const supported = ["0.1.2-alpha.2", "0.2.1-rc.2", "0.2.2-rc.1", "0.2.2-rc.5", "0.3.0-rc.4"]
+  const unverified = ["0.1.1-rc.2", "0.2.2-rc.2", "0.2.2-rc.6", "0.3.0-rc.3", "0.3.0-rc.5", "0.3.0"]
   for (const name of dshPeers) {
     const range = packageJson.peerDependencies[name]
-    assert.equal(satisfies("0.1.1-rc.2", range), false, `${name} must not advertise an unverified old host`)
-    assert.equal(satisfies("0.2.2-rc.5", range), true, `${name} must support the verified current desktop host`)
-    assert.equal(satisfies("0.2.2-rc.6", range), false, `${name} must not advertise unverified future hosts`)
-    assert.equal(satisfies("0.2.2-rc.1", range), true, `${name} must support the earlier desktop host`)
-    assert.equal(satisfies("0.2.2-rc.2", range), false, `${name} must not advertise unverified prereleases`)
-    assert.equal(satisfies("0.2.1-rc.2", range), true, `${name} must support the verified desktop host`)
-    assert.equal(satisfies("0.1.2-alpha.2", range), true, `${name} must support the locked host`)
+    for (const version of supported) assert.ok(satisfies(version, range), `${name} must support ${version}`)
+    for (const version of unverified) assert.ok(!satisfies(version, range), `${name} must not advertise ${version}`)
   }
 })
 

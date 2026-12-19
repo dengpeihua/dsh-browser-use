@@ -1,8 +1,14 @@
-import test from "node:test"
+import test, { after } from "node:test"
 import assert from "node:assert/strict"
-import { Session, SessionId } from "@deepseek-ai/dsh-session"
+import { Context } from "@deepseek-ai/cordis"
+import { SessionId } from "@deepseek-ai/dsh-session"
 import { createUserMessage } from "@deepseek-ai/dsh-llm"
+import { setupHostSessions } from "../scripts/host-sessions.mjs"
 import * as browser from "../lib/index.js"
+
+const ctx = new Context()
+after(() => ctx.fiber.dispose())
+const createSession = await setupHostSessions(ctx)
 
 const events = s => typeof s.snapshotEvents === "function" ? s.snapshotEvents() : s.events
 const modern = s => typeof s.snapshotEvents === "function"
@@ -21,7 +27,7 @@ function observe(s) {
 }
 
 test("all six context writes use producer-owned sources and replay without duplicate snapshots", async () => {
-  const s = Session.create(SessionId("source-regression"))
+  const s = await createSession(SessionId("source-regression"))
   const o = observe(s)
   browser.recordBrowserFacts(s, { observations: [{ observationId: browser.browserObservationId(o.observation), facts: [{ entity: "Product A", attribute: "price", value: "100 yuan", evidence: o.text }] }] })
   browser.prepareBrowserMemory(s)
@@ -37,7 +43,7 @@ test("all six context writes use producer-owned sources and replay without dupli
   assert.ok(writes.some(e => e.data.source.kind === "dsh-browser:fact-record" && e.surfaceOp === "append"))
   assert.ok(writes.some(e => e.data.source.kind === "dsh-browser:fact-record" && typeof e.surfaceOp === "object"))
   assert.ok(writes.every(e => !("plugin" in e.data.source)))
-  const replay = Session.create(s.id, JSON.parse(JSON.stringify(events(s))))
+  const replay = await createSession(s.id, JSON.parse(JSON.stringify(events(s))))
   assert.deepEqual(replay.deriveMessages(), s.deriveMessages())
   assert.equal(browser.recallBrowserMemory(replay, {}).facts[0].value, "100 yuan")
   assert.equal(browser.checkEvidenceCoverage(replay).status, browser.checkEvidenceCoverage(s).status)
@@ -55,8 +61,8 @@ test("all six context writes use producer-owned sources and replay without dupli
   }
 })
 
-test("legacy v3 browser facts and evidence remain readable", () => {
-  const s = Session.create(SessionId("legacy-sources"))
+test("legacy v3 browser facts and evidence remain readable", async () => {
+  const s = await createSession(SessionId("legacy-sources"))
   const o = observe(s)
   browser.recordBrowserFacts(s, { observations: [{ observationId: browser.browserObservationId(o.observation), facts: [{ entity: "Product A", attribute: "price", value: "100 yuan", evidence: o.text }] }] })
   browser.defineEvidenceTask(s, { mode: "records", objective: "Find price", requiredFields: ["price"], minRecords: 1 })
@@ -64,7 +70,7 @@ test("legacy v3 browser facts and evidence remain readable", () => {
   for (const e of legacyEvents) if (e.type === "user/message" && e.data.source.kind.startsWith("dsh-browser:")) {
     e.data.source = { ...e.data.source, kind: "plugin", plugin: e.data.source.kind }
   }
-  const legacy = Session.create(s.id, legacyEvents)
+  const legacy = await createSession(s.id, legacyEvents)
   assert.equal(browser.recallBrowserMemory(legacy, {}).facts[0].value, "100 yuan")
   assert.equal(browser.checkEvidenceCoverage(legacy).status, browser.checkEvidenceCoverage(s).status)
   browser.prepareBrowserMemory(legacy)
