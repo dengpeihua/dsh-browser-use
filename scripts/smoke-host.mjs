@@ -1,5 +1,6 @@
 // Real Cordis + published DSH AgentLoop + Chromium. Only model decisions are deterministic.
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { Context } from "@deepseek-ai/cordis"
 import AgentRegistry from "@deepseek-ai/dsh-agent"
@@ -14,9 +15,16 @@ import { pathToFileURL } from "node:url"
 import { assertToolProtocol } from "./assert-tool-protocol.mjs"
 import { setupHostSessions } from "./host-sessions.mjs"
 
-const browserPlugin = await import(process.env.DSH_TEST_PLUGIN_ROOT
-  ? pathToFileURL(`${process.env.DSH_TEST_PLUGIN_ROOT}/lib/index.js`).href
-  : "../lib/index.js")
+const pluginRoot = process.env.DSH_TEST_PLUGIN_ROOT
+  ? pathToFileURL(`${process.env.DSH_TEST_PLUGIN_ROOT}/`)
+  : new URL("../", import.meta.url)
+if (process.env.DSH_TEST_HOST_ROOT) {
+  // A direct import alone can succeed while the desktop refuses to activate the bundle.
+  const { evaluatePluginCompatibility } = await import("@deepseek-ai/dsh-app-boot")
+  const manifest = JSON.parse(await readFile(new URL("package.json", pluginRoot), "utf8"))
+  assert.equal(evaluatePluginCompatibility(manifest), undefined, "DSH must accept the plugin without a version exemption")
+}
+const browserPlugin = await import(new URL("lib/index.js", pluginRoot))
 
 const sessionEvents = session => typeof session.snapshotEvents === "function" ? session.snapshotEvents() : session.events
 const resultFailed = event => event.data.message.role === "tool" ? event.data.message.isError : event.data.message.content[0].isError

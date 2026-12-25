@@ -42,6 +42,20 @@ modify desktop conversations, call a paid model, or exercise desktop UI interact
 After rebuilding a locally linked plugin, restart the host when no task is running
 to load the new code in the desktop process.
 
+## DSH 0.3.0-rc.5 desktop (2026-12-26)
+
+On `0.3.0-rc.5`, DSH rejected all nine DSH peer ranges in plugin `0.1.3`
+before loading any browser code. Plugin `0.1.4` adds this exact prerelease to
+each range. Update the pinned GitHub installation before restarting DSH.
+No version exemption is needed.
+
+With `DSH_TEST_HOST_ROOT` set, the smoke script now checks the selected
+plugin's manifest with the desktop's `evaluatePluginCompatibility` before
+importing the plugin. Both message-source tests and the Chromium Agent Loop
+smoke passed on `0.3.0-rc.5`. The smoke covered 18 deterministic model
+requests, 15 browser operations, two images, exact replay, session isolation,
+recovery after a failed refresh, and v4 event encoding.
+
 ## DSH 0.3.0-rc.4 desktop (2026-12-20)
 
 Plugin `0.1.3` adds `0.3.0-rc.4` to all nine DSH peer ranges. If the desktop

@@ -79,9 +79,9 @@ npm install --global pnpm
 
 ### 从桌面端插件市场安装
 
-插件 `0.1.3` 新增对 DSH `0.3.0-rc.4` 桌面端的支持，保留对 `0.2.2-rc.5`、`0.2.2-rc.1`、`0.2.1-rc.2` 和 `0.1.2-alpha.2` 的支持。新版本已通过真实 Agent Loop、Chromium 和 v4 事件编码测试，详见[宿主兼容性文档](docs/host-compatibility.md)。
+插件 `0.1.4` 新增对 DSH 桌面端 `0.3.0-rc.5` 的支持，保留对 `0.3.0-rc.4`、`0.2.2-rc.5`、`0.2.2-rc.1`、`0.2.1-rc.2` 和 `0.1.2-alpha.2` 的支持。已通过 DSH 启动兼容性检查、真实 Agent Loop、Chromium 和 v4 事件编码测试，详见[宿主兼容性文档](docs/host-compatibility.md)。
 
-如果已安装版本显示“与当前 dsh 不兼容”，请在市场中更新此插件，确认来源指向最新 GitHub 提交，然后在当前任务结束后重启 DSH。旧安装固定在原提交，仅重启不会更新兼容范围。
+如果 DSH `0.3.0-rc.5` 显示“这个插件与当前 DSH 版本不兼容”，请在插件市场将 `dsh-browser-plugin` 更新到 `0.1.4`，等当前任务结束后重启 DSH。旧安装固定在原 GitHub 提交，仅重启不会更新插件。
 
 搜索 `dsh-browser-use`，确认仓库为 `dengpeihua/dsh-browser-use` 后安装。仓库附带预构建的 `lib/`，pnpm 无需在安装时编译本插件或授权其构建脚本。安装仍需联网下载运行依赖。
 
@@ -547,9 +547,13 @@ Install `pnpm` if it is missing:
 npm install --global pnpm
 ```
 
-### Install the current local build
+### Install from the desktop marketplace
 
-Plugin `0.1.3` adds support for DSH desktop `0.3.0-rc.4` and retains support for `0.2.2-rc.5`, `0.2.2-rc.1`, `0.2.1-rc.2`, and `0.1.2-alpha.2`. Verification on the new host covers the real Agent Loop, Chromium, and v4 event encoding. See [host compatibility](docs/host-compatibility.md).
+Plugin `0.1.4` adds support for DSH desktop `0.3.0-rc.5` and retains support for `0.3.0-rc.4`, `0.2.2-rc.5`, `0.2.2-rc.1`, `0.2.1-rc.2`, and `0.1.2-alpha.2`. Verification covers the desktop compatibility check, real Agent Loop, Chromium, and v4 event encoding. See [host compatibility](docs/host-compatibility.md).
+
+If DSH `0.3.0-rc.5` marks the plugin as incompatible, update `dsh-browser-plugin` to `0.1.4` from `dengpeihua/dsh-browser-use` in the marketplace. Restart DSH once active tasks finish. Restarting alone keeps the previous GitHub commit pinned.
+
+### Install the current local build
 
 The package has not been published to npm yet. Obtain this repository's source, build a standard npm tarball, and add it to the DSH `web` profile:
 
