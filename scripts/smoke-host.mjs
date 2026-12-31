@@ -108,7 +108,13 @@ try {
   await browserFiber
   disposeBrowser = () => browserFiber.dispose()
   for (const name of browserPlugin.TOOL_IDS) assert.ok(ctx.tools.get(name), `Missing browser tool: ${name}`)
-  const agent = await ctx.agentLoop.create(SessionId("host-browser-smoke"), { provider: "fixture", model: "fixture" })
+  // DSH 0.4 moved creation to the registry, which returns a context-owned handle.
+  async function createAgent(sessionId, agentOptions) {
+    if (typeof ctx.agentLoop.create === "function") return ctx.agentLoop.create(sessionId, agentOptions)
+    const { agent } = await ctx.agents.create({ sessionId, agentOptions })
+    return agent
+  }
+  const agent = await createAgent(SessionId("host-browser-smoke"), { provider: "fixture", model: "fixture" })
   agent.followup(createUserMessage({ source: { kind: "user" }, content: [{ type: "text", text: "Inspect the local fixture and preserve extracted facts." }] }))
   await agent.whenIdle()
   assert.equal(adapter.requests.length, actions.length + 1, JSON.stringify(sessionEvents(agent.session).slice(-4)))
@@ -142,7 +148,7 @@ try {
   assert.equal(breakdown.messageTokens, agent.session.deriveMessages().filter(message => message.role !== "system").reduce((sum, message) => sum + ctx.tokenMeter.estimateMessage(message), 0))
   const otherAdapter = new ScriptedAdapter([["browser_start", { url: "data:text/html,<title>Independent session</title><h1>Other agent</h1>" }]])
   ctx.llm.registerAdapter(["other"], otherAdapter)
-  const other = await ctx.agentLoop.create(SessionId("host-browser-other"), { provider: "other", model: "fixture" })
+  const other = await createAgent(SessionId("host-browser-other"), { provider: "other", model: "fixture" })
   other.followup(createUserMessage({ source: { kind: "user" }, content: [{ type: "text", text: "Open the other browser" }] }))
   await other.whenIdle()
   assert.equal(otherAdapter.requests.length, 2)
@@ -164,7 +170,7 @@ try {
       yield* stream(options)
     }
     ctx.llm.registerAdapter(["failed-refresh"], failureAdapter)
-    const failureAgent = await ctx.agentLoop.create(SessionId("host-browser-failed-refresh"), { provider: "failed-refresh", model: "fixture" })
+    const failureAgent = await createAgent(SessionId("host-browser-failed-refresh"), { provider: "failed-refresh", model: "fixture" })
     failureAgent.followup(createUserMessage({ source: { kind: "user" }, content: [{ type: "text", text: "Refresh the local fixture, then observe and finish even if navigation fails." }] }))
     await failureAgent.whenIdle()
     assert.equal(failureAdapter.totalRequests, 4, "the Agent Loop continues after the failed refresh")

@@ -81,8 +81,8 @@ test("DSH peers support verified desktop versions and reject untested releases",
     "@deepseek-ai/dsh-compaction",
     "@deepseek-ai/dsh-token-meter",
   ]
-  const supported = ["0.1.2-alpha.2", "0.2.1-rc.2", "0.2.2-rc.1", "0.2.2-rc.5", "0.3.0-rc.4", "0.3.0-rc.5"]
-  const unverified = ["0.1.1-rc.2", "0.2.2-rc.2", "0.2.2-rc.6", "0.3.0-rc.3", "0.3.0-rc.6", "0.3.0"]
+  const supported = ["0.1.2-alpha.2", "0.2.1-rc.2", "0.2.2-rc.1", "0.2.2-rc.5", "0.3.0-rc.4", "0.3.0-rc.5", "0.4.0-rc.2"]
+  const unverified = ["0.1.1-rc.2", "0.2.2-rc.2", "0.2.2-rc.6", "0.3.0-rc.3", "0.3.0-rc.6", "0.3.0", "0.4.0-rc.1", "0.4.0-rc.3", "0.4.0"]
   assert.deepEqual(Object.keys(packageJson.peerDependencies).filter(name => name.startsWith("@deepseek-ai/dsh-")).sort(), dshPeers.sort())
   for (const name of dshPeers) {
     const range = packageJson.peerDependencies[name]

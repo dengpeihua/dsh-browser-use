@@ -42,6 +42,22 @@ modify desktop conversations, call a paid model, or exercise desktop UI interact
 After rebuilding a locally linked plugin, restart the host when no task is running
 to load the new code in the desktop process.
 
+## DSH 0.4.0-rc.2 desktop (2026-12-31)
+
+Plugin `0.1.5` adds `0.4.0-rc.2` to all nine DSH peer ranges. The desktop
+rejects `0.1.4` before loading the bundle. Update the GitHub pin and restart
+DSH after active tasks finish. The new manifest passes the desktop check
+without a version exemption.
+
+DSH 0.4 creates agents through `ctx.agents.create({ sessionId, agentOptions })`.
+The standalone host smoke uses the agent from the returned handle and keeps
+`ctx.agentLoop.create` for earlier hosts. The plugin itself registers tools
+on the host's existing agents.
+
+Both message-source tests passed. The Chromium smoke exercised 18 deterministic
+model requests, 15 browser operations and two images. It verified exact replay,
+Session isolation, recovery after a failed refresh and v4 event encoding.
+
 ## DSH 0.3.0-rc.5 desktop (2026-12-26)
 
 On `0.3.0-rc.5`, DSH rejected all nine DSH peer ranges in plugin `0.1.3`
